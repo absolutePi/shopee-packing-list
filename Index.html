@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>ใบแพ็คของ Shopee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Noto+Serif+Thai:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #F5F6F8;
+    --surface: #FFFFFF;
+    --ink: #111827;
+    --muted: #6B7280;
+    --line: #E3E6EB;
+    --brand: #111827;
+    --brand-ink: #FFFFFF;
+    --brand-soft: #F0F2F5;
+    --kraft: #9CA3AF;       /* neutral grey for dashed ticket edge */
+    --kraft-soft: #F0F2F5;
+    --ok: #166534;
+    --ok-soft: #E8F5EC;
+    --warn-soft: #F3F4F6;
+    --err: #B42318;
+    --err-soft: #FDECEA;
+    --radius: 10px;
+    --font: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --display: var(--font);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 17px; line-height: 1.55;
+    padding: 0 16px calc(110px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { padding: 28px 0 20px; }
+  h1 { margin: 0; font-family: var(--display); font-size: clamp(30px, 6vw, 44px); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+  header { margin-bottom: 4px; }
+  header p { margin: 6px 0 0; color: var(--muted); }
+
+  .layout { display: grid; gap: 16px; align-items: start; }
+  @media (min-width: 900px) {
+    .layout { grid-template-columns: 380px 1fr; gap: 24px; }
+    .panel-input { position: sticky; top: 16px; }
+  }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+
+  /* upload */
+  .drop {
+    display: block; border: 2px dashed var(--line); border-radius: 10px; padding: 28px 16px;
+    text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+    background: var(--bg);
+  }
+  .drop:hover, .drop.drag, .drop:focus-within { border-color: var(--ink); background: var(--surface); }
+  .drop.has-file { border-style: solid; border-color: var(--ink); background: var(--surface); }
+  .drop svg { width: 40px; height: 40px; color: var(--ink); }
+  .drop strong { display: block; font-size: 18px; margin-top: 6px; }
+  .drop span { display: block; color: var(--muted); font-size: 15px; word-break: break-all; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  .toggle { display: flex; gap: 14px; align-items: center; margin: 18px 0; cursor: pointer; }
+  .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch { flex: none; width: 52px; height: 30px; border-radius: 15px; background: var(--line); position: relative; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .toggle input:checked + .switch { background: var(--brand); }
+  .toggle input:checked + .switch::after { transform: translateX(22px); }
+  .toggle input:focus-visible + .switch { outline: 3px solid #3B82F6; outline-offset: 2px; }
+  .toggle small { display: block; color: var(--muted); font-size: 14px; line-height: 1.4; }
+
+  .btn {
+    width: 100%; min-height: 56px; border-radius: 10px; font: inherit; font-size: 18px; font-weight: 600;
+    background: var(--brand); color: var(--brand-ink); border: 0; cursor: pointer; transition: transform .1s, opacity .15s;
+  }
+  .btn:active:not(:disabled) { transform: scale(.98); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn:focus-visible, .drop:focus-within { outline: 3px solid #3B82F6; outline-offset: 2px; }
+  .btn.secondary { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
+
+  /* status */
+  .banner { border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-weight: 500; }
+  .banner.ok { background: var(--ok-soft); color: var(--ok); }
+  .banner.empty { background: var(--warn-soft); }
+  .banner.err { background: var(--err-soft); color: var(--err); }
+  .banner small { display: block; font-weight: 400; opacity: .85; }
+
+  .stats { display: flex; gap: 12px; margin-bottom: 16px; }
+  .stat { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+  .stat b { display: block; font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  /* the memorable bit: each order is a packing ticket */
+  .tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  @media (min-width: 640px) and (max-width: 899px) { .tickets { grid-template-columns: 1fr 1fr; } }
+  .ticket {
+    display: grid; grid-template-columns: 56px 1fr; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden; position: relative;
+  }
+  .ticket .no {
+    background: var(--kraft-soft); color: var(--ink); display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 14px; font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums;
+    border-right: 2px dashed var(--kraft);
+  }
+  .ticket ul { list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 10px; }
+  .item { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
+  .item .name { min-width: 0; overflow-wrap: anywhere; }
+  .item .opt { display: block; color: var(--muted); font-size: 15px; }
+  .qty {
+    flex: none; font-size: 18px; min-width: 44px; text-align: center; padding: 2px 10px; border-radius: 6px;
+    font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; background: var(--brand-soft); color: var(--ink);
+  }
+  .qty.many { background: var(--ink); color: var(--surface); }
+  .note { color: var(--muted); padding: 4px 2px; }
+
+  .placeholder { color: var(--muted); text-align: center; padding: 48px 16px; border: 2px dashed var(--line); border-radius: var(--radius); }
+
+  /* loading */
+  .loading { display: none; align-items: center; gap: 12px; padding: 16px 0 0; color: var(--muted); }
+  .loading.show { display: flex; }
+  .spin { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } * { transition: none !important; } }
+
+  /* copy bar: sticks to bottom on phones */
+  .copybar {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line); display: none; z-index: 5;
+  }
+  .copybar.show { display: block; }
+  .copybar .inner { max-width: 1080px; margin: 0 auto; display: flex; gap: 10px; }
+  .copybar .btn { flex: 1; }
+  .copybar .btn.copied { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+  @media (min-width: 900px) { .copybar .btn { flex: 0 0 360px; margin-left: auto; } }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ใบแพ็คของ Shopee</h1>
+    <p>อัปโหลดไฟล์ออเดอร์ที่ต้องจัดส่ง แล้วคัดลอกรายการไปส่งใน LINE</p>
+  </header>
+
+  <div class="layout">
+    <section class="panel-input card" aria-label="อัปโหลดไฟล์">
+      <label class="drop" id="drop" for="fileInput">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+        <strong id="dropTitle">เลือกไฟล์ออเดอร์</strong>
+        <span id="dropSub">ไฟล์ .xlsx หรือ .csv จาก Shopee (ลากมาวางได้)</span>
+        <input type="file" id="fileInput" accept=".csv,.xlsx">
+      </label>
+
+      <label class="toggle">
+        <input type="checkbox" id="filterToggle" checked>
+        <span class="switch" aria-hidden="true"></span>
+        <span>ข้ามออเดอร์ที่ปริ้นท์ / จัดส่งแล้ว
+          <small>ปิดไว้ถ้าต้องการดูออเดอร์ทั้งหมดในไฟล์</small>
+        </span>
+      </label>
+
+      <button class="btn" id="submitBtn" disabled>สรุปรายการ</button>
+      <div class="loading" id="loading" role="status"><div class="spin"></div><span>กำลังสรุปรายการ…</span></div>
+    </section>
+
+    <section class="panel-result" aria-live="polite">
+      <div class="placeholder" id="placeholder">รายการแพ็คของจะแสดงตรงนี้</div>
+      <div id="resultBox" hidden>
+        <div id="banner" class="banner"></div>
+        <div class="stats" id="stats">
+          <div class="stat"><b id="statOrders">0</b><span>ออเดอร์</span></div>
+          <div class="stat"><b id="statPieces">0</b><span>ชิ้นรวม</span></div>
+        </div>
+        <ol class="tickets" id="tickets"></ol>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="copybar" id="copybar">
+  <div class="inner">
+    <button class="btn" id="copyBtn">คัดลอกรายการ</button>
+  </div>
+</div>
+
+<script>
+  var parsedRows = [];
+  var lastText = "";
+  var $ = function (id) { return document.getElementById(id); };
+  var fileInput = $('fileInput'), submitBtn = $('submitBtn'), drop = $('drop');
+
+  function setFile(file) {
+    if (!file) return;
+    $('dropTitle').textContent = 'เลือกไฟล์แล้ว';
+    $('dropSub').textContent = file.name;
+    drop.classList.add('has-file');
+    submitBtn.disabled = true;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        parsedRows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        submitBtn.disabled = false;
+      } catch (err) {
+        showError('อ่านไฟล์ไม่ได้', 'ลองดาวน์โหลดไฟล์จาก Shopee ใหม่ แล้วเลือกอีกครั้ง');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  fileInput.addEventListener('change', function () { setFile(fileInput.files[0]); });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('drag'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drag'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+  });
+
+  submitBtn.addEventListener('click', function () {
+    $('loading').classList.add('show');
+    submitBtn.disabled = true;
+    var filterOn = $('filterToggle').checked;
+    google.script.run
+      .withSuccessHandler(onResult)
+      .withFailureHandler(function (err) {
+        done();
+        showError('เกิดข้อผิดพลาด', String(err && err.message ? err.message : err));
+      })
+      .processUploadedCsv(parsedRows, filterOn);
+  });
+
+  function done() { $('loading').classList.remove('show'); submitBtn.disabled = false; }
+
+  function showBanner(cls, html) {
+    var b = $('banner'); b.className = 'banner ' + cls; b.innerHTML = html;
+    $('placeholder').hidden = true; $('resultBox').hidden = false;
+  }
+  function showError(title, detail) {
+    showBanner('err', esc(title) + '<small>' + esc(detail) + '</small>');
+    $('stats').hidden = true; $('tickets').innerHTML = '';
+    $('copybar').classList.remove('show'); lastText = '';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // Turn one "name -> option= qty" piece into parts
+  function parseItem(s) {
+    var qty = '', i = s.lastIndexOf('=');
+    if (i > -1) { qty = s.slice(i + 1).trim(); s = s.slice(0, i); }
+    var name = s.trim(), opt = '', j = name.indexOf(' -> ');
+    if (j > -1) { opt = name.slice(j + 4).trim(); name = name.slice(0, j).trim(); }
+    return { name: name, opt: opt, qty: qty };
+  }
+
+  function onResult(res) {
+    done();
+    if (!res || typeof res.text !== 'string') {
+      showError('ระบบไม่ได้ส่งผลลัพธ์กลับมา', 'ลองกดสรุปรายการอีกครั้ง');
+      return;
+    }
+    lastText = res.text;
+    var skipNote = res.isFiltered ? 'ข้ามรายการที่ปริ้นท์แล้ว ' + res.skipped + ' รายการ' : 'แสดงออเดอร์ทั้งหมด (ไม่กรอง)';
+    var lines = res.text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var tickets = $('tickets'); tickets.innerHTML = '';
+    var pieces = 0, orders = 0;
+
+    lines.forEach(function (line) {
+      var m = line.match(/^(\d+)\.\s*(.*)$/);
+      if (!m) {
+        var p = document.createElement('li'); p.className = 'note'; p.textContent = line; tickets.appendChild(p);
+        return;
+      }
+      orders++;
+      var li = document.createElement('li'); li.className = 'ticket';
+      var no = document.createElement('div'); no.className = 'no'; no.textContent = m[1];
+      var ul = document.createElement('ul');
+      m[2].split(' / ').forEach(function (part) {
+        var it = parseItem(part);
+        var q = parseInt(it.qty, 10); if (!isNaN(q)) pieces += q;
+        var row = document.createElement('li'); row.className = 'item';
+        var nm = document.createElement('div'); nm.className = 'name';
+        nm.appendChild(document.createTextNode(it.name));
+        if (it.opt) { var o = document.createElement('span'); o.className = 'opt'; o.textContent = it.opt; nm.appendChild(o); }
+        row.appendChild(nm);
+        if (it.qty) {
+          var qe = document.createElement('div'); qe.className = 'qty' + (q > 1 ? ' many' : ''); qe.textContent = '×' + it.qty; row.appendChild(qe);
+        }
+        ul.appendChild(row);
+      });
+      li.appendChild(no); li.appendChild(ul); tickets.appendChild(li);
+    });
+
+    if (res.count === 0 || orders === 0) {
+      showBanner('empty', 'ไม่มีออเดอร์ค้างส่ง<small>' + esc(skipNote) + '</small>');
+      $('stats').hidden = true; $('copybar').classList.remove('show');
+      if (orders === 0 && lines.length === 0) tickets.innerHTML = '';
+      return;
+    }
+    showBanner('ok', 'สรุปเสร็จแล้ว<small>' + esc(skipNote) + '</small>');
+    $('stats').hidden = false;
+    $('statOrders').textContent = res.count; $('statPieces').textContent = pieces;
+    $('copybar').classList.add('show');
+    var cb = $('copyBtn'); cb.textContent = 'คัดลอกรายการ'; cb.classList.remove('copied');
+    $('resultBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  $('copyBtn').addEventListener('click', function () {
+    var btn = this;
+    function ok() { btn.textContent = 'คัดลอกแล้ว ✓'; btn.classList.add('copied'); }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = lastText; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = 'คัดลอกไม่ได้ ลองกดอีกครั้ง'; }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(lastText).then(ok, fallback);
+    } else { fallback(); }
+  });
+</script>
+</body>
+</html>
